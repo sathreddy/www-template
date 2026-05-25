@@ -1,0 +1,22 @@
+---
+import type { SectionDefinition } from '../types/config';
+import TimelineSection from './sections/TimelineSection.astro';
+import BlogSection from './sections/BlogSection.astro';
+import ProjectsSection from './sections/ProjectsSection.astro';
+import PublicationsSection from './sections/PublicationsSection.astro';
+import TeamSection from './sections/TeamSection.astro';
+import CustomSection from './sections/CustomSection.astro';
+
+interface Props {
+	section: SectionDefinition;
+}
+
+const { section } = Astro.props;
+---
+
+{section.type === 'timeline' && <TimelineSection contentDir={section.contentDir ?? 'timeline'} />}
+{section.type === 'blog' && <BlogSection />}
+{section.type === 'projects' && <ProjectsSection contentDir={section.contentDir ?? 'projects'} />}
+{section.type === 'publications' && <PublicationsSection contentDir={section.contentDir ?? 'publications'} />}
+{section.type === 'team' && <TeamSection contentDir={section.contentDir ?? 'team'} />}
+{section.type === 'custom' && <CustomSection contentDir={section.contentDir ?? section.id} />}

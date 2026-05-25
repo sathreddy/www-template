@@ -1,0 +1,26 @@
+---
+import config from '../site.config';
+---
+
+<header>
+	<h1>
+		<a href="/" aria-label={config.site.title}>{config.site.title}</a>
+	</h1>
+</header>
+
+<style>
+	header {
+		margin: 0 auto;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+	}
+	h1 { font-weight: 600; margin: 0.5em 0; }
+	h1 a { color: #222; text-decoration: none; }
+	h1 a:hover { text-decoration: none; color: #222; }
+	@media (max-width: 640px) {
+		header { flex-direction: column; align-items: flex-start; }
+		h1 { margin-bottom: 0; }
+	}
+</style>

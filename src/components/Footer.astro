@@ -1,0 +1,33 @@
+---
+import config from '../site.config';
+const year = new Date().getFullYear();
+const startYear = config.footer.startYear;
+const yearDisplay = startYear && startYear < year ? `${startYear}–${year}` : String(year);
+---
+
+<footer>
+	&copy; {yearDisplay} {config.footer.text}
+</footer>
+<style>
+	footer {
+		padding: 8px 0;
+		text-align: center;
+		margin-top: auto;
+		position: fixed;
+		right: 0;
+		top: 50%;
+		transform: translateY(-50%) rotate(90deg);
+		transform-origin: center;
+		z-index: 2;
+	}
+	@media (max-width: 640px) {
+		footer {
+			position: static;
+			transform: none;
+			margin-top: 3rem;
+			padding: 1.5rem 0;
+			font-size: 0.85rem;
+			color: #999;
+		}
+	}
+</style>

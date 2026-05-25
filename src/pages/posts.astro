@@ -1,0 +1,21 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import BlogSection from '../components/sections/BlogSection.astro';
+import config from '../site.config';
+---
+
+<!DOCTYPE html>
+<html lang={config.site.language ?? 'en'}>
+	<head>
+		<BaseHead title={config.site.title} description={config.site.description} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<BlogSection />
+		</main>
+		<Footer />
+	</body>
+</html>

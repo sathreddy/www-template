@@ -1,0 +1,61 @@
+---
+interface CustomEntry {
+	frontmatter: {
+		title: string;
+		order?: number;
+		summary?: string;
+		links?: { label: string; url: string }[];
+		published?: boolean;
+	};
+	file: string;
+	compiledContent: () => Promise<string>;
+}
+
+interface Props {
+	contentDir: string;
+}
+
+const { contentDir } = Astro.props;
+
+const allModules = import.meta.glob<CustomEntry>('../../content/**/*.md', { eager: true });
+const allEntries = Object.entries(allModules)
+	.filter(([path]) => path.includes(`/content/${contentDir}/`))
+	.map(([, mod]) => mod);
+
+const entries = allEntries
+	.filter((e) => e.frontmatter.published !== false)
+	.sort((a, b) => {
+		const orderA = typeof a.frontmatter.order === 'number' ? a.frontmatter.order : Infinity;
+		const orderB = typeof b.frontmatter.order === 'number' ? b.frontmatter.order : Infinity;
+		if (orderA !== orderB) return orderA - orderB;
+		return a.file.localeCompare(b.file);
+	});
+---
+<section class="custom-list">
+	{entries.length === 0 && <p>No entries yet.</p>}
+	{entries.map(async (entry) => {
+		const { title, links } = entry.frontmatter;
+		const bodyHtml = await entry.compiledContent();
+		return (
+			<article class="custom-entry">
+				<h3 class="custom-title">{title}</h3>
+				{bodyHtml && <div class="custom-body" set:html={bodyHtml} />}
+				{links && links.length > 0 && (
+					<ul class="custom-links">
+						{links.map((link) => (
+							<li><a href={link.url} target="_blank" rel="noopener">{link.label}</a></li>
+						))}
+					</ul>
+				)}
+			</article>
+		);
+	})}
+</section>
+<style>
+	.custom-list { display: flex; flex-direction: column; gap: 1.5rem; }
+	.custom-entry { display: flex; flex-direction: column; gap: 0.35rem; }
+	.custom-title { margin: 0; font-size: 1rem; font-weight: 500; color: #222; }
+	.custom-body { color: #555; font-size: 0.95rem; line-height: 1.5; }
+	.custom-links { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+	.custom-links a { font-size: 0.9rem; }
+</style>

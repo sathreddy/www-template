@@ -1,0 +1,164 @@
+---
+interface Role {
+	title: string;
+	start: string;
+	end?: string;
+}
+
+interface TimelineEntry {
+	frontmatter: {
+		title: string;
+		order?: number;
+		role?: string;
+		start?: string;
+		end?: string;
+		roles?: Role[];
+		location?: { name: string; icon?: string };
+		summary?: string;
+		logo?: { src: string; alt?: string; width?: number; height?: number };
+		links?: { label: string; url: string }[];
+		badge?: string;
+		tags?: string[];
+		published?: boolean;
+	};
+	file: string;
+	compiledContent: () => Promise<string>;
+}
+
+interface Props {
+	contentDir: string;
+}
+
+const { contentDir } = Astro.props;
+
+function formatDate(dateStr: string): string {
+	if (dateStr === 'present') return 'Present';
+	const [year, month] = dateStr.split('-');
+	const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	return `${monthNames[parseInt(month, 10) - 1]} ${year}`;
+}
+
+function getRoles(frontmatter: TimelineEntry['frontmatter']): Role[] {
+	if (frontmatter.roles && frontmatter.roles.length > 0) {
+		return frontmatter.roles;
+	}
+	if (frontmatter.role && frontmatter.start) {
+		return [{
+			title: frontmatter.role,
+			start: frontmatter.start,
+			end: frontmatter.end
+		}];
+	}
+	return [];
+}
+
+function formatDateRange(start: string, end?: string): string {
+	const startFormatted = formatDate(start);
+	const endFormatted = end ? formatDate(end) : 'Present';
+	return `${startFormatted} – ${endFormatted}`;
+}
+
+const allModules = import.meta.glob<TimelineEntry>('../../content/**/*.md', { eager: true });
+const allEntries = Object.entries(allModules)
+	.filter(([path]) => path.includes(`/content/${contentDir}/`))
+	.map(([, mod]) => mod);
+
+const entries = allEntries
+	.filter((e) => e.frontmatter.published !== false)
+	.sort((a, b) => {
+		const orderA = typeof a.frontmatter.order === 'number' ? a.frontmatter.order : Infinity;
+		const orderB = typeof b.frontmatter.order === 'number' ? b.frontmatter.order : Infinity;
+		if (orderA !== orderB) return orderA - orderB;
+		const titleA = (a.frontmatter.title ?? '').toLowerCase();
+		const titleB = (b.frontmatter.title ?? '').toLowerCase();
+		if (titleA !== titleB) return titleA.localeCompare(titleB);
+		return a.file.localeCompare(b.file);
+	});
+---
+<section class="timeline">
+	{entries.length === 0 && <p>No timeline entries yet.</p>}
+	{entries.map(async (entry) => {
+		const { title, logo, links, location, badge } = entry.frontmatter;
+		const roles = getRoles(entry.frontmatter);
+		const companyUrl = links && links.length > 0 ? links[0].url : null;
+		const additionalLinks = links?.filter(link => link.url !== companyUrl) ?? [];
+		const descriptionHtml = await entry.compiledContent();
+		return (
+			<article class="timeline-entry">
+				<div class="entry-content">
+					<div class="entry-header">
+						{location?.icon ? (
+							<img src={location.icon} alt={location.name ?? ''} width={72} height={72} class="entry-logo" loading="lazy" decoding="async" />
+						) : logo?.src ? (
+							<img src={logo.src} alt={logo.alt ?? title} width={72} height={72} class="entry-logo" loading="lazy" decoding="async" />
+						) : (
+							<div class="entry-logo-placeholder"></div>
+						)}
+						<div class="entry-roles">
+							{roles.map((role) => (
+								<div class="role-item">
+									<div class="role-row">
+										<div class="role-info">
+											<span class="role-title">{role.title}</span>
+											<span class="role-at">@</span>
+											<span class="role-company">{companyUrl ? <a href={companyUrl} target="_blank" rel="noopener">{title}</a> : title}</span>
+											{badge && (
+												<span class="entry-badge" title={badge}>
+													<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+														<rect width="24" height="24" rx="4" fill="#f26522" />
+														<path d="M13.5 12L18 3H15L12 9L9 3H6L10.5 12V21H13.5Z" fill="white" />
+													</svg>
+												</span>
+											)}
+										</div>
+										<time class="role-date">{formatDateRange(role.start, role.end)}</time>
+									</div>
+									{location && <p class="entry-location">{location.name}</p>}
+								</div>
+							))}
+						</div>
+					</div>
+					{descriptionHtml && <div class="entry-description" set:html={descriptionHtml} />}
+					{additionalLinks.length > 0 && (
+						<ul class="entry-links">
+							{additionalLinks.map((link) => (
+								<li><a href={link.url} target="_blank" rel="noopener">{link.label}</a></li>
+							))}
+						</ul>
+					)}
+				</div>
+			</article>
+		);
+	})}
+</section>
+<style>
+	.timeline { display: flex; flex-direction: column; gap: 2.25rem; }
+	.timeline-entry { display: flex; gap: 1rem; }
+	.entry-content { display: flex; flex-direction: column; flex: 1; }
+	.entry-header { display: flex; align-items: center; gap: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid #eee; }
+	.entry-logo { width: 72px; height: 72px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
+	.entry-logo-placeholder { width: 72px; height: 72px; flex-shrink: 0; }
+	.entry-location { margin: 0; font-size: 0.85rem; color: #666; }
+	.entry-roles { display: flex; flex-direction: column; flex: 1; gap: 0.25rem; }
+	.role-item { display: flex; flex-direction: column; gap: 0.25rem; }
+	.role-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+	.role-info { display: flex; align-items: baseline; gap: 0.35rem; }
+	.role-title { font-size: 1rem; font-family: system-ui, -apple-system, sans-serif; font-weight: 500; color: #333; }
+	.role-at { font-size: 0.9rem; color: #666; }
+	.role-company { font-size: 1.1rem; font-family: var(--font-heading); font-weight: 600; color: #222; }
+	.role-company a { color: inherit; text-decoration: underline; text-decoration-color: #888; text-underline-offset: 2px; }
+	.role-company a:hover { text-decoration-color: currentColor; }
+	.entry-badge { display: inline-flex; align-items: center; align-self: center; line-height: 0; }
+	.role-date { font-size: 0.85rem; color: #666; font-style: italic; white-space: nowrap; }
+	.entry-description { margin: 0; color: #555; line-height: 1.5; font-size: 1rem; }
+	.entry-links { list-style: none; padding: 0; margin: 0.5rem 0 0 0; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+	.entry-links a { font-size: 0.9rem; color: var(--accent); text-decoration: underline; text-decoration-color: var(--accent-underline); text-underline-offset: 2px; }
+	.entry-links a:hover { color: var(--accent); text-decoration-color: currentColor; }
+	@media (max-width: 640px) {
+		.entry-logo { width: 52px; height: 52px; }
+		.entry-logo-placeholder { width: 52px; height: 52px; }
+		.role-row { flex-direction: column; gap: 0.15rem; }
+		.role-info { flex-wrap: wrap; }
+		.role-date { font-size: 0.8rem; }
+	}
+</style>

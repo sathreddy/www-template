@@ -1,0 +1,76 @@
+---
+interface PublicationEntry {
+	frontmatter: {
+		title: string;
+		authors?: string[];
+		venue?: string;
+		year?: number;
+		order?: number;
+		links?: { label: string; url: string }[];
+		tags?: string[];
+		published?: boolean;
+	};
+	file: string;
+	compiledContent: () => Promise<string>;
+}
+
+interface Props {
+	contentDir: string;
+}
+
+const { contentDir } = Astro.props;
+
+const allModules = import.meta.glob<PublicationEntry>('../../content/**/*.md', { eager: true });
+const allEntries = Object.entries(allModules)
+	.filter(([path]) => path.includes(`/content/${contentDir}/`))
+	.map(([, mod]) => mod);
+
+const entries = allEntries
+	.filter((e) => e.frontmatter.published !== false)
+	.sort((a, b) => {
+		const orderA = typeof a.frontmatter.order === 'number' ? a.frontmatter.order : Infinity;
+		const orderB = typeof b.frontmatter.order === 'number' ? b.frontmatter.order : Infinity;
+		if (orderA !== orderB) return orderA - orderB;
+		const yearA = a.frontmatter.year ?? 0;
+		const yearB = b.frontmatter.year ?? 0;
+		return yearB - yearA;
+	});
+---
+<section class="publications">
+	{entries.length === 0 && <p>No publications yet.</p>}
+	{entries.map(async (entry) => {
+		const { title, authors, venue, year, links } = entry.frontmatter;
+		const abstractHtml = await entry.compiledContent();
+		return (
+			<article class="pub-entry">
+				<h3 class="pub-title">{title}</h3>
+				{authors && authors.length > 0 && (
+					<p class="pub-authors">{authors.join(', ')}</p>
+				)}
+				{(venue || year) && (
+					<p class="pub-venue">
+						{venue}{venue && year && ' · '}{year}
+					</p>
+				)}
+				{abstractHtml && <div class="pub-abstract" set:html={abstractHtml} />}
+				{links && links.length > 0 && (
+					<ul class="pub-links">
+						{links.map((link) => (
+							<li><a href={link.url} target="_blank" rel="noopener">{link.label}</a></li>
+						))}
+					</ul>
+				)}
+			</article>
+		);
+	})}
+</section>
+<style>
+	.publications { display: flex; flex-direction: column; gap: 1.75rem; }
+	.pub-entry { display: flex; flex-direction: column; gap: 0.25rem; }
+	.pub-title { margin: 0; font-size: 1rem; font-family: system-ui, -apple-system, sans-serif; font-weight: 500; color: #222; }
+	.pub-authors { margin: 0; font-size: 0.9rem; color: #555; }
+	.pub-venue { margin: 0; font-size: 0.85rem; color: #888; font-style: italic; }
+	.pub-abstract { margin: 0.25rem 0 0; color: #555; font-size: 0.9rem; line-height: 1.5; }
+	.pub-links { list-style: none; padding: 0; margin: 0.35rem 0 0; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+	.pub-links a { font-size: 0.85rem; }
+</style>

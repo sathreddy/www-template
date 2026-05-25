@@ -1,0 +1,100 @@
+---
+interface ProjectEntry {
+	frontmatter: {
+		title: string;
+		order?: number;
+		status?: 'building' | 'stable' | 'archived';
+		created?: string;
+		updated?: string;
+		summary?: string;
+		links?: { label: string; url: string }[];
+		tags?: string[];
+		published?: boolean;
+	};
+	file: string;
+	compiledContent: () => Promise<string>;
+}
+
+interface Props {
+	contentDir: string;
+}
+
+const { contentDir } = Astro.props;
+
+const statusLabels: Record<string, string> = {
+	building: 'Building',
+	stable: 'Stable',
+	archived: 'Archived',
+};
+
+function formatDate(dateStr: string): string {
+	const parts = dateStr.split('-');
+	const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	if (parts.length === 3) {
+		return `${monthNames[parseInt(parts[1], 10) - 1]} ${parseInt(parts[2], 10)}, ${parts[0]}`;
+	}
+	return `${monthNames[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+}
+
+const allModules = import.meta.glob<ProjectEntry>('../../content/**/*.md', { eager: true });
+const allEntries = Object.entries(allModules)
+	.filter(([path]) => path.includes(`/content/${contentDir}/`))
+	.map(([, mod]) => mod);
+
+const entries = allEntries
+	.filter((e) => e.frontmatter.published !== false)
+	.sort((a, b) => {
+		const orderA = typeof a.frontmatter.order === 'number' ? a.frontmatter.order : Infinity;
+		const orderB = typeof b.frontmatter.order === 'number' ? b.frontmatter.order : Infinity;
+		if (orderA !== orderB) return orderA - orderB;
+		const titleA = (a.frontmatter.title ?? '').toLowerCase();
+		const titleB = (b.frontmatter.title ?? '').toLowerCase();
+		if (titleA !== titleB) return titleA.localeCompare(titleB);
+		return a.file.localeCompare(b.file);
+	});
+---
+<section class="projects">
+	{entries.length === 0 && <p>No projects published yet.</p>}
+	{entries.map((entry) => {
+		const { title, summary, links, status, created, updated } = entry.frontmatter;
+		const statusText = status ? statusLabels[status] : null;
+		return (
+			<article class="project-entry">
+				<div class="entry-header">
+					<h3 class="entry-title">{title}</h3>
+					{statusText && <span class={`entry-status status-${status}`}>{statusText}</span>}
+				</div>
+				{(created || updated) && (
+					<p class="entry-dates">
+						{created && <span>Started {formatDate(created)}</span>}
+						{created && updated && <span class="date-sep">&middot;</span>}
+						{updated && <span>Updated {formatDate(updated)}</span>}
+					</p>
+				)}
+				{summary && <p class="entry-summary">{summary}</p>}
+				{links && links.length > 0 && (
+					<ul class="entry-links">
+						{links.map((link) => (
+							<li><a href={link.url} target="_blank" rel="noopener">{link.label}</a></li>
+						))}
+					</ul>
+				)}
+			</article>
+		);
+	})}
+</section>
+<style>
+	.projects { display: flex; flex-direction: column; gap: 1.25rem; }
+	.project-entry { display: flex; flex-direction: column; gap: 0.4rem; }
+	.entry-header { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+	.entry-title { margin: 0; font-size: 1rem; font-family: system-ui, -apple-system, sans-serif; font-weight: 500; color: #333; }
+	.entry-status { font-size: 0.75rem; font-weight: 500; padding: 0.15rem 0.5rem; border-radius: 9999px; line-height: 1; }
+	.status-building { background: #dbeafe; color: #1e40af; }
+	.status-stable { background: #dcfce7; color: #166534; }
+	.status-archived { background: #f3f4f6; color: #6b7280; }
+	.entry-dates { margin: 0; font-size: 0.85rem; color: #888; }
+	.date-sep { margin: 0 0.35rem; color: #ccc; }
+	.entry-summary { margin: 0; color: #555; line-height: 1.45; }
+	.entry-links { list-style: none; padding: 0; margin: 0; display: flex; gap: 0.75rem; flex-wrap: wrap; }
+	.entry-links a { font-size: 0.9rem; }
+</style>

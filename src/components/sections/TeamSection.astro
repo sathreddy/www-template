@@ -1,0 +1,79 @@
+---
+interface TeamEntry {
+	frontmatter: {
+		name: string;
+		role?: string;
+		order?: number;
+		photo?: string;
+		links?: { label: string; url: string }[];
+		published?: boolean;
+	};
+	file: string;
+	compiledContent: () => Promise<string>;
+}
+
+interface Props {
+	contentDir: string;
+}
+
+const { contentDir } = Astro.props;
+
+const allModules = import.meta.glob<TeamEntry>('../../content/**/*.md', { eager: true });
+const allEntries = Object.entries(allModules)
+	.filter(([path]) => path.includes(`/content/${contentDir}/`))
+	.map(([, mod]) => mod);
+
+const entries = allEntries
+	.filter((e) => e.frontmatter.published !== false)
+	.sort((a, b) => {
+		const orderA = typeof a.frontmatter.order === 'number' ? a.frontmatter.order : Infinity;
+		const orderB = typeof b.frontmatter.order === 'number' ? b.frontmatter.order : Infinity;
+		return orderA - orderB;
+	});
+---
+<section class="team-grid">
+	{entries.length === 0 && <p>No team members yet.</p>}
+	{entries.map(async (entry) => {
+		const { name, role, photo, links } = entry.frontmatter;
+		const bioHtml = await entry.compiledContent();
+		return (
+			<article class="team-card">
+				{photo ? (
+					<img src={photo} alt={name} class="team-photo" width={96} height={96} loading="lazy" decoding="async" />
+				) : (
+					<div class="team-photo-placeholder">
+						<span>{name.charAt(0)}</span>
+					</div>
+				)}
+				<div class="team-info">
+					<h3 class="team-name">{name}</h3>
+					{role && <p class="team-role">{role}</p>}
+					{bioHtml && <div class="team-bio" set:html={bioHtml} />}
+					{links && links.length > 0 && (
+						<ul class="team-links">
+							{links.map((link) => (
+								<li><a href={link.url} target="_blank" rel="noopener">{link.label}</a></li>
+							))}
+						</ul>
+					)}
+				</div>
+			</article>
+		);
+	})}
+</section>
+<style>
+	.team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
+	.team-card { display: flex; gap: 1rem; align-items: flex-start; }
+	.team-photo { width: 96px; height: 96px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+	.team-photo-placeholder { width: 96px; height: 96px; border-radius: 50%; flex-shrink: 0; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-family: var(--font-heading); font-size: 2rem; font-weight: 600; color: #999; }
+	.team-info { display: flex; flex-direction: column; gap: 0.15rem; }
+	.team-name { margin: 0; font-size: 1rem; font-weight: 500; color: #222; }
+	.team-role { margin: 0; font-size: 0.85rem; color: #666; font-style: italic; }
+	.team-bio { margin: 0.25rem 0 0; color: #555; font-size: 0.9rem; line-height: 1.45; }
+	.team-links { list-style: none; padding: 0; margin: 0.35rem 0 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+	.team-links a { font-size: 0.8rem; }
+	@media (max-width: 640px) {
+		.team-grid { grid-template-columns: 1fr; }
+		.team-photo, .team-photo-placeholder { width: 72px; height: 72px; }
+	}
+</style>

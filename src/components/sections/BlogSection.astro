@@ -1,0 +1,79 @@
+---
+interface BlogPost {
+	frontmatter: {
+		title: string;
+		description: string;
+		pubDate: string;
+		heroImage?: string;
+		draft?: boolean;
+		minutesRead?: number;
+	};
+	url: string;
+}
+
+const postModules = import.meta.glob<BlogPost>('../../pages/blog/*.mdx', { eager: true });
+const allPosts = Object.values(postModules);
+
+const posts = allPosts
+	.filter((p) => !p.frontmatter.draft)
+	.sort((a, b) => {
+		const dateA = new Date(a.frontmatter.pubDate);
+		const dateB = new Date(b.frontmatter.pubDate);
+		return dateB.getTime() - dateA.getTime();
+	});
+
+function formatDate(dateStr: string): string {
+	const date = new Date(dateStr);
+	return date.toLocaleDateString('en-US', {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric'
+	});
+}
+
+function getReadingTime(post: BlogPost): number {
+	return post.frontmatter.minutesRead ?? 0;
+}
+---
+<section class="blog-list">
+	{posts.length === 0 && (
+		<div class="coming-soon-panel">
+			<span class="coming-soon-label">Coming Soon</span>
+		</div>
+	)}
+	{posts.map((post) => {
+		const readingTime = getReadingTime(post);
+		return (
+			<article class="blog-entry">
+				<a href={post.url} class="blog-link">
+					<h3 class="blog-title">{post.frontmatter.title}</h3>
+					<p class="blog-description">{post.frontmatter.description}</p>
+					<div class="blog-meta">
+						<time class="blog-date" datetime={new Date(post.frontmatter.pubDate).toISOString().slice(0, 10)}>{formatDate(post.frontmatter.pubDate)}</time>
+						{readingTime > 0 && (
+							<>
+								<span class="meta-sep">&middot;</span>
+								<span class="blog-reading-time">{readingTime} min read</span>
+							</>
+						)}
+					</div>
+				</a>
+			</article>
+		);
+	})}
+</section>
+<style>
+	.blog-list { display: flex; flex-direction: column; gap: 1.5rem; }
+	.blog-entry { border-bottom: 1px solid #eee; padding-bottom: 1.5rem; }
+	.blog-entry:last-child { border-bottom: none; padding-bottom: 0; }
+	.blog-link { display: block; text-decoration: none; color: inherit; }
+	.blog-link:hover .blog-title { color: var(--accent); }
+	.blog-title { font-family: var(--font-heading); font-size: 1.35rem; font-weight: 600; margin: 0 0 0.5rem; color: #222; transition: color 150ms ease; }
+	.blog-description { margin: 0 0 0.5rem; color: #555; line-height: 1.5; font-size: 1rem; }
+	.blog-meta { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+	.blog-date { font-size: 0.85rem; color: #888; font-style: italic; }
+	.meta-sep { color: #ccc; font-size: 0.85rem; }
+	.blog-reading-time { font-size: 0.85rem; color: #888; }
+	.coming-soon-panel { display: flex; align-items: center; justify-content: center; min-height: 200px; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 12px; border: 1px solid rgba(0, 0, 0, 0.06); }
+	.coming-soon-label { font-family: var(--font-heading); font-size: 1.25rem; font-weight: 600; color: #666; padding: 0.5rem 1.25rem; background: #fff; border-radius: 20px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+</style>

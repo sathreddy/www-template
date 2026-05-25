@@ -1,0 +1,78 @@
+---
+import '../styles/global.css';
+import config from '../site.config';
+import { hexToRgba } from '../utils/color';
+import { websiteJsonLd } from '../utils/jsonld';
+
+export interface Props {
+	title: string;
+	description: string;
+	image?: string;
+	noindex?: boolean;
+}
+
+const { title, description, image = config.seo?.defaultImage ?? '/social.jpg', noindex = false } = Astro.props;
+const accentUnderline = config.theme.linkUnderlineColor ?? hexToRgba(config.theme.accentColor, 0.3);
+const canonicalURL = new URL(Astro.url.pathname, config.site.url);
+---
+
+<!-- Global Metadata -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+
+<!-- Fonts -->
+{config.theme.fonts.googleFontsUrl && (
+	<>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link href={config.theme.fonts.googleFontsUrl} rel="stylesheet" />
+	</>
+)}
+
+<link rel="icon" type="image/png" href={config.site.favicon ?? '/favicon.png'} />
+<meta name="generator" content={Astro.generator} />
+
+<!-- Canonical -->
+<link rel="canonical" href={canonicalURL} />
+
+<!-- Primary Meta Tags -->
+<title>{config.seo?.titleTemplate ? config.seo.titleTemplate.replace('%s', title) : title}</title>
+<meta name="title" content={title} />
+<meta name="description" content={description} />
+
+<!-- Robots -->
+{noindex ? (
+	<meta name="robots" content="noindex, nofollow" />
+) : (
+	<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+)}
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="website" />
+<meta property="og:url" content={Astro.url} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={new URL(image, Astro.url)} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+
+<!-- Twitter -->
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:url" content={Astro.url} />
+<meta property="twitter:title" content={title} />
+<meta property="twitter:description" content={description} />
+<meta property="twitter:image" content={new URL(image, Astro.url)} />
+{config.seo?.twitterHandle && <meta name="twitter:creator" content={config.seo.twitterHandle} />}
+
+<!-- WebSite JSON-LD -->
+<script type="application/ld+json" set:html={JSON.stringify(websiteJsonLd(config))} />
+
+<!-- Theme CSS Variables -->
+<style set:html={`
+:root {
+	--accent: ${config.theme.linkColor ?? config.theme.accentColor};
+	--accent-underline: ${accentUnderline};
+	--font-heading: ${config.theme.fonts.heading};
+	--font-body: ${config.theme.fonts.body};
+}
+`} />

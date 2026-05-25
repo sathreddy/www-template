@@ -1,0 +1,181 @@
+---
+import BaseHead from "../components/BaseHead.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import AudioPlayer from "../components/AudioPlayer.jsx";
+import config from "../site.config";
+import { blogPostJsonLd, breadcrumbJsonLd, faqJsonLd } from "../utils/jsonld";
+import type { FAQ } from "../types/config";
+
+export interface Props {
+	content: {
+		title: string;
+		description: string;
+		pubDate?: string;
+		updatedDate?: string;
+		heroImage?: string;
+		minutesRead?: number;
+		draft?: boolean;
+		audioUrl?: string;
+		keywords?: string[];
+		faqs?: FAQ[];
+	};
+	headings?: { depth: number; slug: string; text: string }[];
+}
+
+const {
+	content: { title, description, pubDate, updatedDate, heroImage, minutesRead, draft, audioUrl, keywords, faqs },
+	headings = [],
+} = Astro.props;
+
+const readingTime = minutesRead ?? 0;
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const blogPostSchema = blogPostJsonLd(config, { title, description, pubDate, updatedDate, heroImage, keywords });
+const breadcrumbs = breadcrumbJsonLd(config, [
+	{ name: "Home", url: "/" },
+	{ name: "Notes", url: "/posts" },
+	{ name: title, url: Astro.url.pathname },
+]);
+---
+
+<html lang={config.site.language ?? 'en'}>
+	<head>
+		<BaseHead title={title} description={description} image={heroImage} noindex={draft} />
+		{keywords?.length && <meta name="keywords" content={keywords.join(', ')} />}
+		<script type="application/ld+json" set:html={JSON.stringify(blogPostSchema)} />
+		<script type="application/ld+json" set:html={JSON.stringify(breadcrumbs)} />
+		{faqs?.length && <script type="application/ld+json" set:html={JSON.stringify(faqJsonLd(faqs))} />}
+		<style>
+			article { max-width: 65ch; }
+			.back-link { color: #666; font-size: 0.9rem; margin-right: 0.5rem; padding-right: 1rem; border-right: 1px solid #ddd; }
+			.back-link:hover { color: #222; text-decoration: none; }
+			.post-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; color: #666; font-size: 0.9rem; margin-bottom: 1.5rem; }
+			.post-meta .separator { color: #ccc; }
+			.post-summary { font-style: italic; color: #666; font-size: 1.1rem; line-height: 1.6; margin-bottom: 2rem; border-left: 3px solid var(--accent); padding-left: 1rem; }
+			.title { font-size: 2.5em; line-height: 1.1; margin: 0 0 1rem; }
+			hr { border: none; border-top: 1px solid #ddd; margin: 2rem 0; }
+			.hero-wrapper { aspect-ratio: 5 / 3; overflow: hidden; border-radius: 1rem; margin-bottom: 2rem; position: relative; }
+			.hero-image { width: 100%; height: 140%; object-fit: cover; object-position: center; will-change: transform; display: block; }
+			.prose :global(p:first-of-type::first-letter) {
+				float: left; font-family: var(--font-heading); font-size: 4rem; line-height: 0.8;
+				padding-right: 0.5rem; padding-top: 0.25rem; color: #222;
+			}
+			.toc { position: fixed; top: 6rem; right: max(2rem, calc((100vw - 65ch) / 2 - 240px)); width: 180px; font-size: 0.85rem; }
+			.toc-title { font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.05em; color: #222; margin-bottom: 1rem; text-transform: uppercase; }
+			.toc-list { list-style: none; padding: 0; margin: 0; }
+			.toc-list li { margin-bottom: 0.5rem; }
+			.toc-list a { color: #666; text-decoration: none; line-height: 1.4; display: block; }
+			.toc-list a:hover { color: #222; }
+			.toc-list .depth-3 { padding-left: 1rem; font-size: 0.8rem; }
+			@media (max-width: 1200px) { .toc { display: none; } }
+			.breadcrumb { font-size: 0.85rem; color: #888; margin-bottom: 0.5rem; }
+			.breadcrumb a { color: #888; text-decoration: none; }
+			.breadcrumb a:hover { color: #222; }
+			.breadcrumb-sep { margin: 0 0.35rem; }
+			.prose :global(.table-wrapper) { overflow-x: auto; margin: 1.5rem 0; border-radius: 8px; border: 1px solid #e5e7eb; }
+			.prose :global(table) { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.5; margin: 0; }
+			.prose :global(thead) { background: #f9fafb; border-bottom: 1px solid #e5e7eb; }
+			.prose :global(th) { padding: 0.75rem 1rem; text-align: left; font-weight: 600; color: #374151; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.025em; white-space: nowrap; }
+			.prose :global(td) { padding: 0.75rem 1rem; color: #4b5563; border-bottom: 1px solid #f3f4f6; }
+			.prose :global(tbody tr:last-child td) { border-bottom: none; }
+			.prose :global(tbody tr:hover) { background: #f9fafb; }
+			.prose :global(td:not(:first-child)), .prose :global(th:not(:first-child)) { width: 1%; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+			.prose :global(td strong), .prose :global(th strong) { color: #111827; font-weight: 600; }
+			.prose :global(td em), .prose :global(th em) { color: #6b7280; font-style: italic; }
+			@media (max-width: 640px) { .prose :global(th), .prose :global(td) { padding: 0.5rem 0.75rem; font-size: 0.8rem; } }
+			.draft-watermark {
+				position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999;
+				background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-size='48' font-weight='bold' fill='%23000' opacity='0.06' transform='rotate(-45,150,100)'%3EDRAFT%3C/text%3E%3C/svg%3E");
+				background-repeat: repeat;
+			}
+		</style>
+	</head>
+
+	<body>
+		<Header />
+		{tocHeadings.length > 0 && (
+			<aside class="toc">
+				<div class="toc-title">On this page</div>
+				<ul class="toc-list">
+					{tocHeadings.map((heading) => (
+						<li>
+							<a href={`#${heading.slug}`} class={heading.depth === 3 ? "depth-3" : ""}>
+								{heading.text}
+							</a>
+						</li>
+					))}
+				</ul>
+			</aside>
+		)}
+		{draft && <div class="draft-watermark" />}
+		<main>
+			<article>
+				{!draft && (
+					<nav class="breadcrumb" aria-label="Breadcrumb">
+						<a href="/">Home</a>
+						<span class="breadcrumb-sep">/</span>
+						<a href="/posts">Notes</a>
+						<span class="breadcrumb-sep">/</span>
+						<span>{title}</span>
+					</nav>
+				)}
+
+				{draft ? (
+					<div class="post-meta">
+						{readingTime > 0 && <span>{readingTime} min read</span>}
+					</div>
+				) : (
+					<div class="post-meta">
+						{pubDate && <time datetime={new Date(pubDate).toISOString().slice(0, 10)}>{pubDate}</time>}
+						{readingTime > 0 && (
+							<>
+								<span class="separator">&middot;</span>
+								<span>{readingTime} min read</span>
+							</>
+						)}
+					</div>
+				)}
+
+				{heroImage && (
+					<div class="hero-wrapper" id="parallax-wrapper">
+						<img src={heroImage} alt={title} class="hero-image" id="parallax-hero" />
+					</div>
+				)}
+
+				<h1 class="title">{title}</h1>
+				{description && <p class="post-summary">{description}</p>}
+
+				{updatedDate && (
+					<div style="font-size: 0.85rem; color: #666; margin-bottom: 1rem;">
+						Last updated on <time datetime={new Date(updatedDate).toISOString().slice(0, 10)}>{updatedDate}</time>
+					</div>
+				)}
+
+				<hr />
+
+				<div class="prose">
+					<slot />
+				</div>
+			</article>
+		</main>
+		<Footer />
+		{audioUrl && <AudioPlayer src={audioUrl} title={title} client:only="react" />}
+
+		<script>
+			const wrapper = document.getElementById('parallax-wrapper');
+			const img = document.getElementById('parallax-hero');
+			if (wrapper && img) {
+				const onScroll = () => {
+					const rect = wrapper.getBoundingClientRect();
+					const viewH = window.innerHeight;
+					const progress = (viewH - rect.top) / (viewH + rect.height);
+					const clamped = Math.max(0, Math.min(1, progress));
+					const maxShift = img.offsetHeight - wrapper.offsetHeight;
+					img.style.transform = `translateY(${-clamped * maxShift}px)`;
+				};
+				window.addEventListener('scroll', onScroll, { passive: true });
+				onScroll();
+			}
+		</script>
+	</body>
+</html>

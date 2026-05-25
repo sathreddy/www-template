@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Update this URL to match your site.url in src/site.config.ts
+Sitemap: https://janesmith.dev/sitemap-index.xml

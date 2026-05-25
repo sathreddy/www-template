@@ -1,0 +1,118 @@
+---
+layout: "../../layouts/BlogPost.astro"
+title: "Getting Started with Your Template"
+description: "A walkthrough of how to configure this site template — edit one file, add your content, and deploy."
+pubDate: "Jan 01 2025"
+keywords: ["tutorial", "astro", "template"]
+faqs:
+  - q: "How do I change the site title and description?"
+    a: "Edit the site.title and site.description fields in src/site.config.ts."
+  - q: "How do I add a new section tab?"
+    a: "Add a new entry to the sections array in src/site.config.ts with an id, label, and type."
+  - q: "How do I change the accent color?"
+    a: "Update theme.accentColor in src/site.config.ts with any hex color value."
+---
+
+## Quick Start
+
+This site is built with [Astro](https://astro.build) and configured through a single file: `src/site.config.ts`.
+
+After cloning the repo:
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:4321` and you'll see this site running.
+
+## Configuration
+
+Everything is driven by `src/site.config.ts`. Here's what you can customize:
+
+### Site Metadata
+
+Set your name, description, and domain:
+
+```typescript
+site: {
+  title: "Your Name",
+  description: "A short bio.",
+  url: "https://yourdomain.com",
+}
+```
+
+### Sections
+
+Define which tabs appear on your homepage. Each section has a `type` that determines how content is rendered:
+
+| Type | Content Source | Use Case |
+|------|---------------|----------|
+| `timeline` | `src/content/timeline/*.md` | Experience, education |
+| `blog` | `src/pages/blog/*.mdx` | Writing, notes |
+| `projects` | `src/content/projects/*.md` | Side projects |
+| `publications` | `src/content/publications/*.md` | Academic papers |
+| `team` | `src/content/team/*.md` | Lab members |
+| `custom` | `src/content/{id}/*.md` | Anything else |
+
+### Theming
+
+Change the accent color and fonts:
+
+```typescript
+theme: {
+  accentColor: "#025F4C",
+  fonts: {
+    heading: "'Instrument Serif', serif",
+    body: "'DM Sans', sans-serif",
+    googleFontsUrl: "https://fonts.googleapis.com/...",
+  },
+}
+```
+
+## Adding Content
+
+### Blog Posts
+
+Create `.mdx` files in `src/pages/blog/` with this frontmatter:
+
+```yaml
+---
+layout: "../../layouts/BlogPost.astro"
+title: "Post Title"
+description: "A short summary."
+pubDate: "Jan 01 2025"
+keywords: ["tag1", "tag2"]
+---
+```
+
+### Timeline Entries
+
+Create `.md` files in `src/content/timeline/`:
+
+```yaml
+---
+title: Company Name
+roles:
+  - title: Job Title
+    start: "2022-01"
+    end: present
+location:
+  name: City, Country
+links:
+  - label: Website
+    url: https://example.com
+published: true
+---
+```
+
+## Deployment
+
+This is a static site. Deploy to any static host:
+
+- **Vercel**: Connect your GitHub repo
+- **Netlify**: Connect your GitHub repo
+- **Cloudflare Pages**: Connect your GitHub repo
+- **GitHub Pages**: Use the Astro GitHub Pages adapter
+
+Run `npm run build` to generate the `dist/` folder with your production site.
